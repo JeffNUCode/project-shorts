@@ -1,0 +1,43 @@
+---
+description: Build autonomous Python AI Content Agent with Tavily, LangChain GPT-4o, DALL-E 3, and Telegram
+globs: "**/*.py", ".env"
+alwaysApply: true
+---
+
+# Autonomous AI Content Agent - Project Rules
+
+## Project Overview
+This project is an automated AI content generator written in Python. It pulls trending news using Tavily, generates engaging social copy via OpenAI GPT-4o, creates visual artwork using DALL-E 3, and routes drafts to Telegram for human approval before posting.
+
+## Stack & Environment
+- **Python Command**: Always run Python commands using `py` (e.g., `py -m pip`, `py content_agent.py`).
+- **Dependencies**: `langchain-openai`, `tavily-python`, `python-telegram-bot`, `requests`, `pydantic`, `python-dotenv`.
+- **Environment Variables**: Stored in `.env` at the root directory:
+  - `OPENAI_API_KEY`
+  - `TAVILY_API_KEY`
+  - `TELEGRAM_BOT_TOKEN`
+  - `TELEGRAM_CHAT_ID`
+
+## Architecture Requirements
+
+### 1. `content_agent.py`
+- Load `.env` using `python-dotenv` at startup.
+- Define a `SocialPost` Pydantic model for structured output:
+  - `hook`: str
+  - `caption`: str
+  - `hashtags`: str
+  - `image_prompt`: str
+- Fetch top news using `tavily-python` API (`TavilyClient`).
+- Use `ChatOpenAI(model="gpt-4o").with_structured_output(SocialPost)` to generate post JSON.
+- Call DALL-E 3 (`https://api.openai.com/v1/images/generations`) to generate a 1024x1024 image matching `image_prompt`.
+- Send image and caption to Telegram chat with Inline Keyboard buttons (`✅ Approve`, `❌ Reject`).
+
+### 2. `bot_listener.py` (Approval Handler)
+- Listen to Telegram callback queries from inline buttons.
+- On `approve`: Trigger social posting webhook/API and send confirmation back to chat.
+- On `reject`: Delete message or notify cancellation.
+
+## Operational Constraints
+- DO NOT use deprecated `langchain` modules. Use `langchain-openai` and `langchain-core`.
+- Maintain standard error handling for API timeouts and missing `.env` keys.
+- Write clean, modular functions that can be scheduled via `cron` or `APScheduler`.
